@@ -1,8 +1,8 @@
 class Tree:
     def __init__(self, name, left=None, right=None, threshold=0.5):
         self.name = name
-        self.left = left # represent branch 0
-        self.right = right # represent branch 1
+        self.left = left    # taken when value <= threshold
+        self.right = right  # taken when value > threshold
         self.threshold = threshold
         self.leaf = False
 
@@ -56,3 +56,33 @@ def greedy(tree, order, instance):
             kept = candidate.copy()
             removed = removed + 1
     return kept
+
+
+def from_sklearn(clf, names):
+    """ 
+    Return an object Tree representing an sklearn decision Tree 
+    """
+    t = clf.tree_
+    nodes = []
+    for i in range(len(t.feature)):
+        if t.feature[i] != -2:
+            nodes.append(Tree(names[t.feature[i]], threshold=t.threshold[i]))
+        else:
+            nodes.append(leaf(t.value[i].argmax()))
+    for i in range(len(nodes)):
+        if  t.children_left[i] == t.children_right[i] == -1:
+            pass
+        else:
+            nodes[i].left = nodes[t.children_left[i]]
+            nodes[i].right = nodes[t.children_right[i]]
+    return nodes[0] #root
+
+def get_all_instances(X, names):
+    """ 
+    Return a list with one {feature name: value} dictionary per row of X 
+    """
+    instances = []
+    for i in range(len(X)):
+        instances.append(dict(zip(names, X[i])))
+    return instances
+

@@ -1,4 +1,6 @@
-from src.explain import Tree, leaf, predict, is_sufficient, greedy
+from src.explain import *
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.datasets import load_breast_cancer
 
 x4 = Tree("x4", leaf(0), leaf(1))
 x3 = Tree("x3", leaf(0), leaf(1))
@@ -29,8 +31,27 @@ def test_greedy():
     assert sorted(greedy(x1, ["x2", "x1", "x3", "x4"], b)) == ["x1", "x3"]
     assert sorted(greedy(x1, ["x3", "x1", "x2", "x4"], c)) == ["x1", "x2", "x4"]
 
+def test_from_sklearn():
+    data = load_breast_cancer()
+    names = data.feature_names
+    X = data.data
+    y = data.target
+    clf = DecisionTreeClassifier(random_state=0, max_depth=2)
+    clf.fit(X,y)
+    
+    tree = from_sklearn(clf, names)
+    expected = clf.predict(X) 
+    instances = get_all_instances(X, names)
+    predicted = []
+    
+    for i in range(len(instances)):
+        predicted.append(predict(tree, instances[i]))
+
+    assert (expected == predicted).all()
+    
 if __name__ == "__main__":
     test_predict()
     test_is_sufficient()
     test_greedy()
+    test_from_sklearn()
     print("All test successfully passed")
