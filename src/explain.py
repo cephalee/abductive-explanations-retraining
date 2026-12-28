@@ -1,3 +1,5 @@
+import numpy as np
+
 class Tree:
     def __init__(self, name, left=None, right=None, threshold=0.5):
         self.name = name
@@ -86,3 +88,11 @@ def get_all_instances(X, names):
         instances.append(dict(zip(names, X[i])))
     return instances
 
+
+def top_shap(scores, names, k):
+    """
+    Return the names of the k features with the largest absolute SHAP score
+    """
+    scores = np.argsort(np.abs(scores), descending=True)
+    top_k = [names[i] for i in scores[:k]]
+    return top_k

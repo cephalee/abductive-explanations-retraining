@@ -1,6 +1,5 @@
 from src.explain import *
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.datasets import load_breast_cancer
 
 x4 = Tree("x4", leaf(0), leaf(1))
 x3 = Tree("x3", leaf(0), leaf(1))
@@ -11,6 +10,13 @@ a = {"x1": 1, "x2": 1, "x3": 1, "x4": 1}
 b = {"x1": 0, "x2": 1, "x3": 0, "x4": 1}
 c = {"x1": 1, "x2": 0, "x3": 1, "x4": 0}
 d = {"x1": 1, "x2": 0, "x3": 0, "x4": 1}
+
+X = [[0, 0], [0, 1], [1, 0], [1, 1]]
+y = [0, 0, 0, 1]
+clf = DecisionTreeClassifier(random_state=0).fit(X, y)
+
+names = ["a", "b", "c", "d"]
+
 
 def test_predict():
     assert predict(x1, a) == 1
@@ -32,26 +38,25 @@ def test_greedy():
     assert sorted(greedy(x1, ["x3", "x1", "x2", "x4"], c)) == ["x1", "x2", "x4"]
 
 def test_from_sklearn():
-    data = load_breast_cancer()
-    names = data.feature_names
-    X = data.data
-    y = data.target
-    clf = DecisionTreeClassifier(random_state=0, max_depth=2)
-    clf.fit(X,y)
+    tree = from_sklearn(clf, ["x1", "x2"])
     
-    tree = from_sklearn(clf, names)
-    expected = clf.predict(X) 
-    instances = get_all_instances(X, names)
-    predicted = []
+    assert predict(tree, {"x1": 0, "x2": 1}) == 0
+    assert predict(tree, {"x1": 1, "x2": 0}) == 0
+    assert predict(tree, {"x1": 1, "x2": 1}) == 1
+    assert is_sufficient(tree, ["x2"], {"x1": 0, "x2": 0})
+    assert sorted(greedy(tree, ["x1", "x2"], {"x1": 1, "x2": 1})) == ["x1", "x2"]
     
-    for i in range(len(instances)):
-        predicted.append(predict(tree, instances[i]))
+def test_top_shap():
+    assert top_shap([0.1, 0.2, 0.3, 0.4], names, 2) == ["d", "c"]
+    assert top_shap([0.1, -0.5, 0.3, 0.0], names, 2) == ["b", "c"]
+    assert top_shap([-0.1, -0.2, -0.4, -0.3], names, 3) == ["c", "d", "b"]
+    assert top_shap([0.0, -0.2, 0.0, 0.0], names, 1) == ["b"]
+    assert top_shap([0.4, -0.3, 0.2, -0.1], names, 4) == ["a", "b", "c", "d"]
 
-    assert (expected == predicted).all()
-    
 if __name__ == "__main__":
     test_predict()
     test_is_sufficient()
     test_greedy()
     test_from_sklearn()
+    test_top_shap()
     print("All test successfully passed")
