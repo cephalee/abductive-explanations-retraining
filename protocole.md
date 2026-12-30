@@ -26,6 +26,7 @@
 ## Réentraînement
 
 On garde les réglages fixes et on change seulement les données par bootstrap, pour savoir que les cassures viennent des données.
+La profondeur est choisie parmi {3, 5, 7} par validation croisée sur les données d’entraînement, en gardant le meilleur F1 macro moyen. Elle reste ensuite la même pour tous les modèles de ce jeu de données.
 
 ## Clients
 
