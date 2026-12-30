@@ -96,3 +96,27 @@ def top_shap(scores, names, k):
     scores = np.argsort(np.abs(scores), descending=True)
     top_k = [names[i] for i in scores[:k]]
     return top_k
+
+def is_sufficient_all(trees, features, instance):
+    """
+    Return True if these features are sufficient on every tree
+    """
+    for tree in trees:
+        if not(is_sufficient(tree, features, instance)):
+            return False
+    return True
+
+def repair(trees, features, order, instance):
+    """
+    Return features plus the added variables needed to be sufficient on every tree
+    """
+    kept = order
+    removed = 0
+    for i in range(len(order)):
+        candidate = kept.copy()
+        if candidate[i - removed] not in features:
+            candidate.pop(i - removed)
+            if is_sufficient_all(trees, candidate, instance):
+                kept = candidate.copy()
+                removed = removed + 1
+    return kept
