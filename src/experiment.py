@@ -53,16 +53,26 @@ def rates(results):
         rates_holds.append(n_holds / (n_holds + n_breaks))
         rates_excluded.append(n_excluded / len(i))
 
-    print(np.mean(rates_holds), np.std(rates_holds), np.mean(rates_excluded))
+    print("survival:", np.mean(rates_holds), "std:", np.std(rates_holds), "excluded:", np.mean(rates_excluded))
 
+def all_agree(trees, instance, start_class):
+    """
+    Return True if every tree predicts start_class for this instance
+    """
+    for i in range(len(trees)):
+        if predict(trees[i], instance) != start_class:
+            return False
+    return True
+    
 def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clients=50):
     """
     Test the explanations of the starting model on the retrained models. Return the results of greedy and SHAP, with one list per retrained model
     """
     models = get_models(X_train, y_train, n_models)
     trees = []
+    costs = []
     rng = np.random.default_rng(0)
-
+    
     
     for i in range(len(models)):
         trees.append(from_sklearn(models[i], names))
@@ -72,20 +82,33 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
     results_shap = [[] for _ in range(n_models - 1)]
     instances = get_all_instances(X_test, names)
     choices = rng.choice(len(instances), size=n_clients, replace=False)
+    
 
     for c in choices:
         instance = instances[c]
         start_class = predict(trees[0], instance)
         scores = values[c, :, 0]
+        agree = all_agree(trees[1:], instance, start_class)
+                                      
         for o in range(n_orders):
             order = rng.permutation(names).tolist()
             greedy_features = greedy(trees[0], order, instance)
             shap_features = top_shap(scores, names, len(greedy_features))
+
+            if agree:
+                costs.append(len(repair(trees[1:], greedy_features, order, instance)) / len(greedy_features))
+            
             for i in range(len(trees)-1):
                 results_greedy[i].append(check(trees[i+1], greedy_features, instance, start_class))
                 results_shap[i].append(check(trees[i+1], shap_features, instance, start_class))
 
+    print("greedy")
     rates(results_greedy)
+    print("shap")
     rates(results_shap)
-    return results_greedy, results_shap
+    print("cost:", np.mean(costs), "std:", np.std(costs))
+    print("clients kept:", len(costs) / n_orders)
     
+    return results_greedy, results_shap
+
+
