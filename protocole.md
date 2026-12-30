@@ -15,6 +15,7 @@
 - Coût = taille de l'explication réparée / taille de l'explication de départ.
 - V vient du pilote : 1 jeu de données, 10 modèles réentraînés.
 - V est fixé après le pilote et avant l'expérience complète.
+- V = 1.54
 - Le jeu de données du pilote n'est pas réutilisé pour tester H3.
 
 ## Mesure
@@ -22,11 +23,13 @@
 1. On mesure le pourcentage d'ensembles de variables qui garantissent la prédiction sur le nouveau modèle.
 2. On donne la moyenne et l'écart-type sur 20 modèles réentraînés.
 3. On compare SHAP et la *sufficient reason* à taille égale.
+4. Les variables de SHAP sont classées en valeur absolue.
 
 ## Réentraînement
 
 On garde les réglages fixes et on change seulement les données par bootstrap, pour savoir que les cassures viennent des données.
 La profondeur est choisie parmi {3, 5, 7} par validation croisée sur les données d’entraînement, en gardant le meilleur F1 macro moyen. Elle reste ensuite la même pour tous les modèles de ce jeu de données.
+Le modèle de départ est aussi entraîné sur un bootstrap.
 
 ## Clients
 
@@ -46,3 +49,4 @@ Environ 10 jeux de données publics, à 2 classes, avec 10 à 30 variables avant
 
 - Le bootstrap n'imite pas l'évolution des clients dans le temps.
 - Pour H3, les clients gardés sont les plus faciles, ceux sur lesquels tous les modèles sont d'accord.
+- V vient d'un jeu à 10 variables, où le coût maximum est plus petit que sur un jeu à 30 variables. H3 est donc un peu avantagée. On donne le nombre de variables à côté de chaque coût.
