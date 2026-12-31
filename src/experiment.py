@@ -22,6 +22,7 @@ def get_models(X, y, n_models=21):
     search = GridSearchCV(DecisionTreeClassifier(random_state=0), {"max_depth": [3, 5, 7]}, cv=5, scoring="f1_macro")
     search.fit(X, y)
     depth = search.best_params_["max_depth"]
+    print(f"depth : {depth}")
 
     models = []
     for i in range(n_models):
@@ -41,6 +42,7 @@ def check(tree, features, instance, start_class):
 def rates(results):
     """
     Print the mean and standard deviation of the survival rate over the models, then the mean rate of excluded results
+    And return the survival
     """
     rates_holds = []
     rates_excluded = []
@@ -54,6 +56,7 @@ def rates(results):
         rates_excluded.append(n_excluded / len(i))
 
     print("survival:", np.mean(rates_holds), "std:", np.std(rates_holds), "excluded:", np.mean(rates_excluded))
+    return np.mean(rates_holds)
 
 def all_agree(trees, instance, start_class):
     """
@@ -66,12 +69,14 @@ def all_agree(trees, instance, start_class):
     
 def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clients=50):
     """
-    Test the explanations of the starting model on the retrained models. Return the results of greedy and SHAP, with one list per retrained model
+    Test the explanations of the starting model on the retrained models.
+    Return the survival of greedy, the survival of SHAP, and the share of SHAP sets sufficient at start
     """
     models = get_models(X_train, y_train, n_models)
     trees = []
     sizes = []
     costs = []
+    shap_sufficient = []
     rng = np.random.default_rng(0)
     
     
@@ -95,6 +100,7 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
             greedy_features = greedy(trees[0], order, instance)
             shap_features = top_shap(scores, names, len(greedy_features))
             sizes.append(len(greedy_features))
+            shap_sufficient.append(is_sufficient(trees[0], shap_features, instance))
             
             if agree:
                 costs.append(len(repair(trees[1:], greedy_features, order, instance)) / len(greedy_features))
@@ -104,16 +110,19 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
                 results_shap[i].append(check(trees[i+1], shap_features, instance, start_class))
 
 
-    get_slopes(results_greedy, sizes, n_orders)
-    print("greedy")
-    rates(results_greedy)
-    print("shap")
-    rates(results_shap)
-    print("cost:", np.mean(costs), "std:", np.std(costs))
-    print("clients kept:", len(costs) / n_orders)
-    
-    return results_greedy, results_shap
 
+    start_shap = stat_shap(shap_sufficient)
+    get_slopes(results_greedy, sizes, n_orders)
+    print(f"\nmean sizes: {np.mean(sizes)}")
+    print("\ngreedy")
+    survival_greedy = rates(results_greedy)
+    print("\nshap")
+    survival_shap = rates(results_shap)
+    print("\ncost:", np.mean(costs), "std:", np.std(costs))
+    print("\nclients kept:", len(costs) / n_orders)
+    
+    return survival_greedy, survival_shap, start_shap
+    
 def survival(results, k):
     """
     Return the share of models on which explanation k still holds, without the excluded ones
@@ -145,3 +154,12 @@ def get_slopes(results, sizes, n_orders):
     print("h2 slope:", np.mean(slopes), "std:", np.std(slopes))
     print("clients for h2:", len(slopes))
     return slopes
+
+def stat_shap(sufficient_shap):
+    """
+    Print how many SHAP feature sets are sufficient on the starting model, and return their share
+    """
+    print(f"\nshap sufficient at start: {sufficient_shap.count(True)}")
+    print(f"share of sufficient shap: {sufficient_shap.count(True) / len(sufficient_shap)}")
+    print("\n")
+    return sufficient_shap.count(True) / len(sufficient_shap)
