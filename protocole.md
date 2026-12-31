@@ -24,7 +24,7 @@
 2. On donne la moyenne et l'écart-type sur 20 modèles réentraînés.
 3. On compare SHAP et la *sufficient reason* à taille égale.
 4. Les variables de SHAP sont classées en valeur absolue.
-
+5. Pour H2, on calcule la survie moyenne des explications de chaque client, classées par taille. Le score d'un client est la survie moyenne de ses explications de taille maximale moins celle de ses explications de taille minimale. On exclut les clients dont toutes les explications ont la même taille.
 ## Réentraînement
 
 On garde les réglages fixes et on change seulement les données par bootstrap, pour savoir que les cassures viennent des données.
