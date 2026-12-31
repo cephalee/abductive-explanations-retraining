@@ -43,10 +43,12 @@ Le modèle de départ est aussi entraîné sur un bootstrap.
 
 ## Jeux de données
 
-Environ 10 jeux de données publics, à 2 classes, avec 10 à 30 variables avant encodage et au moins 1 000 lignes.
+10 jeux de données publics, à 2 classes, avec 10 à 30 variables avant encodage et au moins 1 000 lignes.
+Liste (identifiants OpenML) : 1067, 958, 1021, 847, 761, 45026, 1019, 846, 821, 42477.
 
 ## Limites
 
 - Le bootstrap n'imite pas l'évolution des clients dans le temps.
 - Pour H3, les clients gardés sont les plus faciles, ceux sur lesquels tous les modèles sont d'accord.
 - V vient d'un jeu à 10 variables, où le coût maximum est plus petit que sur un jeu à 30 variables. H3 est donc un peu avantagée. On donne le nombre de variables à côté de chaque coût.
+
