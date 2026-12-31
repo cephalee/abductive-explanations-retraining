@@ -70,6 +70,7 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
     """
     models = get_models(X_train, y_train, n_models)
     trees = []
+    sizes = []
     costs = []
     rng = np.random.default_rng(0)
     
@@ -83,18 +84,18 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
     instances = get_all_instances(X_test, names)
     choices = rng.choice(len(instances), size=n_clients, replace=False)
     
-
     for c in choices:
         instance = instances[c]
         start_class = predict(trees[0], instance)
         scores = values[c, :, 0]
         agree = all_agree(trees[1:], instance, start_class)
-                                      
+
         for o in range(n_orders):
             order = rng.permutation(names).tolist()
             greedy_features = greedy(trees[0], order, instance)
             shap_features = top_shap(scores, names, len(greedy_features))
-
+            sizes.append(len(greedy_features))
+            
             if agree:
                 costs.append(len(repair(trees[1:], greedy_features, order, instance)) / len(greedy_features))
             
@@ -102,6 +103,8 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
                 results_greedy[i].append(check(trees[i+1], greedy_features, instance, start_class))
                 results_shap[i].append(check(trees[i+1], shap_features, instance, start_class))
 
+
+    get_slopes(results_greedy, sizes, n_orders)
     print("greedy")
     rates(results_greedy)
     print("shap")
@@ -111,4 +114,34 @@ def check_all(X_train, y_train, X_test, names, n_models=21, n_orders=30, n_clien
     
     return results_greedy, results_shap
 
-
+def survival(results, k):
+    """
+    Return the share of models on which explanation k still holds, without the excluded ones
+    """
+    columns = np.array(results)[:, k]
+    holds = sum(columns == "holds")
+    breaks = sum(columns == "breaks")
+    return holds / (holds + breaks)
+    
+def get_slopes(results, sizes, n_orders):
+    """
+    Return one slope per client: how much survival changes when the explanation has one more feature
+    Clients whose explanations all have the same size are left out
+    """
+    slopes = []
+    
+    for i in range(0, len(sizes), n_orders):
+        x = sizes[i:i+n_orders]
+        y = []
+        for k in range(i, i + n_orders): 
+            y.append(survival(results,k))
+            
+        
+        if len(set(x)) > 1 :
+            slope = np.polyfit(x,y,1)[0]
+            if not(np.isnan(slope)):
+                slopes.append(slope) 
+            
+    print("h2 slope:", np.mean(slopes), "std:", np.std(slopes))
+    print("clients for h2:", len(slopes))
+    return slopes
