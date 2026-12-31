@@ -18,13 +18,16 @@
 - V = 1.54
 - Le jeu de données du pilote n'est pas réutilisé pour tester H3.
 
+Une hypothèse est validée si elle est vraie sur au moins 8 jeux sur 10, et perdue si elle est vraie sur au plus 2 jeux sur 10. Sinon, on ne peut pas conclure.
+
 ## Mesure
 
 1. On mesure le pourcentage d'ensembles de variables qui garantissent la prédiction sur le nouveau modèle.
 2. On donne la moyenne et l'écart-type sur 20 modèles réentraînés.
 3. On compare SHAP et la *sufficient reason* à taille égale.
 4. Les variables de SHAP sont classées en valeur absolue.
-5. Pour H2, on calcule la survie moyenne des explications de chaque client, classées par taille. Le score d'un client est la survie moyenne de ses explications de taille maximale moins celle de ses explications de taille minimale. On exclut les clients dont toutes les explications ont la même taille.
+5. Pour H2, chaque explication d'un client donne un point, sa taille et sa survie (la part de modèles sur lesquels elle tient). Le score du client est la pente de la droite de régression sur ces points. On exclut les clients dont toutes les explications ont la même taille. Sur un jeu, H2 est vraie si la pente moyenne des clients est positive, et fausse si elle est nulle ou négative.
+
 ## Réentraînement
 
 On garde les réglages fixes et on change seulement les données par bootstrap, pour savoir que les cassures viennent des données.
